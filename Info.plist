@@ -23,6 +23,6 @@
 	<key>UIDeviceFamily</key><array><integer>1</integer></array>
 	<key>UIPrerenderedIcon</key><true/>
 	<key>UIRequiredDeviceCapabilities</key><array><string>armv7</string></array>
-	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
 </dict>
 </plist>

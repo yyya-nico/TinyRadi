@@ -34,6 +34,10 @@ static UILabel *Label(UIView *parent, CGRect frame, CGFloat size, BOOL bold) {
     [web loadHTMLString:self.html baseURL:nil];
     self.view = web;
 }
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    [self.navigationController setNavigationBarHidden:NO animated:animated];
+}
 - (BOOL)webView:(UIWebView *)web shouldStartLoadWithRequest:(NSURLRequest *)request
  navigationType:(UIWebViewNavigationType)type {
     if (type != UIWebViewNavigationTypeLinkClicked) return YES;
@@ -54,6 +58,7 @@ static UILabel *Label(UIView *parent, CGRect frame, CGFloat size, BOOL bold) {
 @property (strong, nonatomic) UIImageView *artView;
 @property (strong, nonatomic) UILabel *titleLabel, *stationLabel, *pfmLabel, *timeLabel;
 @property (strong, nonatomic) UIButton *playButton, *stopButton, *detailsButton;
+@property (copy, nonatomic) NSArray *buttons;
 @property (strong, nonatomic) AVPlayer *player;
 @property (strong, nonatomic) AVPlayerItem *item;
 @property (strong, nonatomic) StreamProxy *proxy;
@@ -74,41 +79,36 @@ static UILabel *Label(UIView *parent, CGRect frame, CGFloat size, BOOL bold) {
     self.title = @"TinyRadi";
     self.api = [API new];
     self.view.backgroundColor = RGB(0x222222);
-    CGFloat width = self.view.bounds.size.width;
 
-    self.artView = [[UIImageView alloc] initWithFrame:CGRectMake(8, 8, 128, 80)];
+    self.artView = [[UIImageView alloc] initWithFrame:CGRectZero];
     self.artView.backgroundColor = RGB(0x444444);
     self.artView.contentMode = UIViewContentModeScaleAspectFit;
     [self.view addSubview:self.artView];
-    CGFloat x = 144, w = width - x - 8;
-    self.titleLabel = Label(self.view, CGRectMake(x, 6, w, 36), 14, YES);
-    self.titleLabel.numberOfLines = 2;
-    self.stationLabel = Label(self.view, CGRectMake(x, 42, w, 16), 12, YES);
-    self.pfmLabel = Label(self.view, CGRectMake(x, 58, w, 16), 12, NO);
-    self.timeLabel = Label(self.view, CGRectMake(x, 74, w, 14), 11, NO);
+    self.titleLabel = Label(self.view, CGRectZero, 14, YES);
+    self.stationLabel = Label(self.view, CGRectZero, 12, YES);
+    self.pfmLabel = Label(self.view, CGRectZero, 12, NO);
+    self.timeLabel = Label(self.view, CGRectZero, 11, NO);
 
     NSArray *names = @[@"前の局", @"再生", @"次の局", @"停止", @"番組詳細"];
     SEL actions[] = {@selector(previous), @selector(toggle), @selector(next), @selector(stop),
                      @selector(showDetails)};
-    CGFloat step = (width - 8) / names.count;
+    NSMutableArray *buttons = [NSMutableArray array];
     for (NSUInteger i = 0; i < names.count; i++) {
         UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-        button.frame = CGRectMake(8 + step * i, 96, step - 8, 36);
-        button.titleLabel.font = [UIFont boldSystemFontOfSize:12];
         button.backgroundColor = i == 3 ? RGB(0xaf4c4c) : RGB(0x4c7faf);
         [button setTitle:names[i] forState:UIControlStateNormal];
         [button setTitleColor:RGB(0x999999) forState:UIControlStateDisabled];
         [button setTitleColor:RGB(0xcccccc) forState:UIControlStateHighlighted];
         [button addTarget:self action:actions[i] forControlEvents:UIControlEventTouchUpInside];
         [self.view addSubview:button];
-        if (i == 1) self.playButton = button;
-        if (i == 3) self.stopButton = button;
-        if (i == 4) self.detailsButton = button;
+        [buttons addObject:button];
     }
+    self.buttons = buttons;
+    self.playButton = buttons[1];
+    self.stopButton = buttons[3];
+    self.detailsButton = buttons[4];
 
-    self.table = [[UITableView alloc] initWithFrame:
-        CGRectMake(0, 140, width, self.view.bounds.size.height - 140) style:UITableViewStylePlain];
-    self.table.autoresizingMask = UIViewAutoresizingFlexibleHeight;
+    self.table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     self.table.rowHeight = 58;
     self.table.dataSource = self;
     self.table.delegate = self;
@@ -126,6 +126,92 @@ static UILabel *Label(UIView *parent, CGRect frame, CGFloat size, BOOL bold) {
                    name:UIApplicationWillEnterForegroundNotification object:nil];
     [self render];
     [self reload];
+}
+
+#pragma mark Layout
+
+- (UIInterfaceOrientationMask)supportedInterfaceOrientations {
+    return UIInterfaceOrientationMaskAllButUpsideDown;
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    [self.navigationController setNavigationBarHidden:
+        UIInterfaceOrientationIsLandscape(self.interfaceOrientation) animated:animated];
+}
+
+- (void)willAnimateRotationToInterfaceOrientation:(UIInterfaceOrientation)orientation
+                                         duration:(NSTimeInterval)duration {
+    [super willAnimateRotationToInterfaceOrientation:orientation duration:duration];
+    // The details screen on top needs its back button
+    if (self.navigationController.topViewController != self) return;
+    [self.navigationController setNavigationBarHidden:UIInterfaceOrientationIsLandscape(orientation)
+                                             animated:NO];
+}
+
+- (void)viewWillLayoutSubviews {
+    [super viewWillLayoutSubviews];
+    if (self.view.bounds.size.width > self.view.bounds.size.height) [self layoutLandscape];
+    else [self layoutPortrait];
+}
+
+/// Now playing above the list of stations.
+- (void)layoutPortrait {
+    CGSize size = self.view.bounds.size;
+    self.table.hidden = self.detailsButton.hidden = NO;
+    self.artView.frame = CGRectMake(8, 8, 128, 80);
+    CGFloat x = 144, width = size.width - x - 8;
+    [self place:self.titleLabel frame:CGRectMake(x, 6, width, 36) size:14 lines:2];
+    [self place:self.stationLabel frame:CGRectMake(x, 42, width, 16) size:12 lines:1];
+    [self place:self.pfmLabel frame:CGRectMake(x, 58, width, 16) size:12 lines:1];
+    [self place:self.timeLabel frame:CGRectMake(x, 74, width, 14) size:11 lines:1];
+    [self placeButtons:5 frame:CGRectMake(8, 96, size.width - 16, 36) size:12];
+    self.table.frame = CGRectMake(0, 140, size.width, size.height - 140);
+}
+
+/// Only what is playing, large.
+- (void)layoutLandscape {
+    CGSize size = self.view.bounds.size;
+    self.table.hidden = self.detailsButton.hidden = YES;
+    CGFloat buttonTop = size.height - 16 - 52;
+    // Program images are 480x300, which is 240x150 points on a Retina display
+    self.artView.frame = CGRectMake(16, floor((buttonTop - 150) / 2), 240, 150);
+
+    // Stack the texts and center them on the image
+    CGFloat x = 272, width = size.width - x - 16, total = 0;
+    NSArray *labels = @[self.titleLabel, self.stationLabel, self.pfmLabel, self.timeLabel];
+    CGFloat sizes[] = {20, 16, 14, 14}, heights[4];
+    NSInteger lines[] = {4, 1, 2, 2};
+    for (NSUInteger i = 0; i < labels.count; i++) {
+        UILabel *label = labels[i];
+        [self place:label frame:CGRectZero size:sizes[i] lines:lines[i]];
+        CGFloat height = label.text.length
+            ? ceil([label sizeThatFits:CGSizeMake(width, CGFLOAT_MAX)].height) + 6 : 0;
+        heights[i] = height;
+        total += height;
+    }
+    CGFloat y = MAX(floor((buttonTop - total) / 2), 4);
+    for (NSUInteger i = 0; i < labels.count; i++) {
+        [labels[i] setFrame:CGRectMake(x, y, width, heights[i])];
+        y += heights[i];
+    }
+    [self placeButtons:4 frame:CGRectMake(16, buttonTop, size.width - 32, 52) size:16];
+}
+
+- (void)place:(UILabel *)label frame:(CGRect)frame size:(CGFloat)size lines:(NSInteger)lines {
+    label.font = [label.font fontWithSize:size];
+    label.numberOfLines = lines;
+    label.frame = frame;
+}
+
+- (void)placeButtons:(NSUInteger)count frame:(CGRect)frame size:(CGFloat)size {
+    CGFloat step = (frame.size.width + 8) / count;
+    for (NSUInteger i = 0; i < count; i++) {
+        UIButton *button = self.buttons[i];
+        button.frame = CGRectIntegral(CGRectMake(frame.origin.x + step * i, frame.origin.y,
+                                                 step - 8, frame.size.height));
+        button.titleLabel.font = [UIFont boldSystemFontOfSize:size];
+    }
 }
 
 - (void)viewDidAppear:(BOOL)animated {
@@ -205,6 +291,7 @@ static UILabel *Label(UIView *parent, CGRect frame, CGFloat size, BOOL bold) {
         [self loadArtwork:program];
     }
     self.artView.image = self.artwork;
+    [self.view setNeedsLayout]; // the landscape layout depends on the texts
     [self renderLockScreen:station program:program];
 }
 

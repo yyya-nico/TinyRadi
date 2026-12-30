@@ -8,23 +8,28 @@ rm -rf build
 mkdir -p build/stubs build/TinyRadi.app
 SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 
-stub() { # name, install name, symbols
+# UIKit reads the linked versions to choose between old and new behavior: with a version
+# below iOS 6 it ignores supportedInterfaceOrientations. These are the ones of iOS 6.1.
+stub() { # name, install name, version, symbols
     cat > "build/stubs/$1.tbd" <<EOF
 --- !tapi-tbd
 tbd-version: 4
 targets: [ armv7-ios ]
 install-name: '$2'
+current-version: $3
 exports:
   - targets: [ armv7-ios ]
-    symbols: [ $3 ]
+    symbols: [ $4 ]
 ...
 EOF
 }
-stub libSystem /usr/lib/libSystem.B.dylib dyld_stub_binder
-stub libobjc /usr/lib/libobjc.A.dylib _objc_msgSend
+stub libSystem /usr/lib/libSystem.B.dylib 173.8 dyld_stub_binder
+stub libobjc /usr/lib/libobjc.A.dylib 228 _objc_msgSend
 LIBS="build/stubs/libSystem.tbd build/stubs/libobjc.tbd"
-for f in CoreFoundation Foundation CoreGraphics UIKit AVFoundation MediaPlayer Security; do
-    stub "$f" "/System/Library/Frameworks/$f.framework/$f" "_stub_$f"
+for lib in CoreFoundation:793 Foundation:993 CoreGraphics:600 UIKit:2380.17 AVFoundation:2 \
+    MediaPlayer:1 Security:1; do
+    f=${lib%:*}
+    stub "$f" "/System/Library/Frameworks/$f.framework/$f" "${lib#*:}" "_stub_$f"
     LIBS="$LIBS build/stubs/$f.tbd"
 done
 
