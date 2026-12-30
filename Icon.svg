@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="944" height="960" viewBox="0 0 118 120">
+  <!-- iOS 6 does not decorate icons of apps in /Applications, so the corners, edge and shadow
+       are drawn here with the measurements of the system's own 118x120 icons -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9aa3ab"/><stop offset=".5" stop-color="#5a6269"/>
+      <stop offset="1" stop-color="#2b3035"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy="1" r=".75">
+      <stop offset="0" stop-color="#7fb4e6" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#4c7faf" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd6dc"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
+      <stop offset=".12" stop-color="#fff" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".3"/>
+    </linearGradient>
+    <clipPath id="body"><rect x="2" y="1" width="114" height="114" rx="20"/></clipPath>
+    <filter id="blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.2"/></filter>
+  </defs>
+  <rect x="2" y="3" width="114" height="114" rx="20" opacity=".5" filter="url(#blur)"/>
+  <g clip-path="url(#body)"><g transform="translate(2 1) scale(.111328125)">
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <g id="mark" transform="translate(0 -45)">
+    <!-- shadow below, dark edge above, then the face -->
+    <g transform="translate(0 20)" fill="#000" stroke="#000" opacity=".38">
+      <path stroke="none" d="M322 300H702V404H568V800H456V404H322Z"/>
+      <g fill="none" stroke-width="52" stroke-linecap="round">
+        <path d="M322 520A150 150 0 0 0 322 720M702 520A150 150 0 0 1 702 720"/>
+        <path d="M228 440A270 270 0 0 0 228 800M796 440A270 270 0 0 1 796 800"/>
+      </g>
+    </g>
+    <path fill="url(#face)" d="M322 300H702V404H568V800H456V404H322Z"/>
+    <path fill="#fff" d="M322 300H702V310H322Z"/>
+    <g fill="none" stroke="#e4eaef" stroke-width="52" stroke-linecap="round">
+      <path d="M322 520A150 150 0 0 0 322 720M702 520A150 150 0 0 1 702 720"/>
+      <path d="M228 440A270 270 0 0 0 228 800M796 440A270 270 0 0 1 796 800"/>
+    </g>
+  </g>
+  <path fill="url(#gloss)" d="M0 0H1024V430Q512 610 0 430Z"/>
+  </g></g>
+  <rect x="2.5" y="1.5" width="113" height="113" rx="19.5" fill="none" stroke="url(#edge)"/>
+</svg>
